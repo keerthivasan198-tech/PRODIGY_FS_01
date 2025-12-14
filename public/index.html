@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Complete User Authentication</title>
+    <style>
+        body {
+            text-align: center;
+            margin-top: 50px;
+            font-family: sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+        }
+        .container {
+            width: 300px;
+            margin: 0 auto;
+            padding: 20px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #fff;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        input {
+            width: 90%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+        }
+        #login-btn {
+            background-color: #007bff;
+            color: white;
+        }
+        #login-btn:hover {
+            background-color: #0056b3;
+        }
+        #signup-btn {
+            background-color: #28a745;
+            color: white;
+        }
+        #signup-btn:hover {
+            background-color: #1e7e34;
+        }
+        #logout-btn {
+            background-color: #dc3545;
+            color: white;
+        }
+        #logout-btn:hover {
+            background-color: #c82333;
+        }
+        #message {
+            margin-top: 15px;
+            font-weight: bold;
+        }
+        .success-view h2 {
+            color: #28a745;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="auth-view" class="container">
+        <h2>Account Access</h2>
+        <input id="email" type="email" placeholder="Email" required><br>
+        <input id="password" type="password" placeholder="Password" required><br>
+        <button id="login-btn" onclick="handleAuth('login')">Log In</button>
+        <button id="signup-btn" onclick="handleAuth('signup')">Sign Up</button>
+        <p id="message"></p>
+    </div>
+
+    <div id="success-view" class="container" style="display:none;">
+        <h2 class="success-view">Login Successful! ✅</h2>
+        <p>Welcome, <strong id="welcome-user-email"></strong>!</p>
+        <button id="logout-btn" onclick="logout()">Log Out</button>
+    </div>
+
+    <script>
+        // --- DATA SIMULATION (In a real app, this would be a database) ---
+        // Load stored users from local storage or initialize an empty array
+        let users = JSON.parse(localStorage.getItem('registeredUsers')) || [];
+        
+        // --- VIEW MANAGEMENT ---
+        function showView(viewId) {
+            document.getElementById('auth-view').style.display = 'none';
+            document.getElementById('success-view').style.display = 'none';
+            document.getElementById(viewId).style.display = 'block';
+        }
+
+        // Check for an active session on load
+        window.onload = function() {
+            const activeUser = localStorage.getItem('activeUser');
+            if (activeUser) {
+                document.getElementById('welcome-user-email').innerText = activeUser;
+                showView('success-view');
+            } else {
+                showView('auth-view');
+            }
+        };
+
+        // --- AUTHENTICATION LOGIC ---
+        function handleAuth(type) {
+            const emailInput = document.getElementById('email');
+            const passwordInput = document.getElementById('password');
+            const messageEl = document.getElementById('message');
+
+            const email = emailInput.value.trim();
+            const password = passwordInput.value.trim();
+
+            // Simple validation
+            if (!email || !password) {
+                messageEl.style.color = 'red';
+                messageEl.innerText = 'Please enter both email and password.';
+                return;
+            }
+
+            let user = users.find(u => u.email === email);
+
+            if (type === 'signup') {
+                if (user) {
+                    messageEl.style.color = 'red';
+                    messageEl.innerText = 'Sign up failed. User with this email already exists.';
+                } else {
+                    // Create new user (NOTE: Password is NOT hashed/secured here, only for simulation)
+                    users.push({ email: email, password: password });
+                    localStorage.setItem('registeredUsers', JSON.stringify(users));
+                    messageEl.style.color = 'green';
+                    messageEl.innerText = 'Sign up successful! You can now log in.';
+                    // Clear input fields after successful sign up
+                    emailInput.value = '';
+                    passwordInput.value = '';
+                }
+            } else if (type === 'login') {
+                if (user && user.password === password) {
+                    messageEl.style.color = 'green';
+                    messageEl.innerText = 'Login successful!';
+                    
+                    // Set active session in local storage
+                    localStorage.setItem('activeUser', email);
+                    
+                    // Update the welcome message and switch view
+                    document.getElementById('welcome-user-email').innerText = email;
+                    setTimeout(() => {
+                        showView('success-view');
+                        // Clear inputs when moving to success screen
+                        emailInput.value = '';
+                        passwordInput.value = '';
+                        messageEl.innerText = '';
+                    }, 500); // Small delay for the user to see the success message
+                } else {
+                    messageEl.style.color = 'red';
+                    messageEl.innerText = 'Login failed. Invalid email or password.';
+                }
+            }
+        }
+        
+        function logout() {
+            // Remove active session from local storage
+            localStorage.removeItem('activeUser');
+            
+            // Clear message and switch back to the auth view
+            document.getElementById('message').innerText = 'You have been logged out.';
+            document.getElementById('message').style.color = 'blue';
+            showView('auth-view');
+        }
+    </script>
+</body>
+</html>
